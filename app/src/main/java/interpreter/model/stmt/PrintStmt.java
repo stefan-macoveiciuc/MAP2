@@ -4,22 +4,26 @@ import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.IValue;
+import java.util.Optional;
 
-public record PrintStmt(IExp expression) implements IStmt {
+public record PrintStmt(IExp exp) implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state)
+    public Optional<PrgState> execute(PrgState state)
             throws MyException {
 
-        IValue value = expression.eval(state.getSymTable(), state.getHeap());
+        IValue value = exp.eval(
+                state.getSymTable(),
+                state.getHeap()
+        );
 
         state.getOut().add(value);
 
-        return state;
+        return Optional.empty();
     }
 
     @Override
     public String toString() {
-        return "print(" + expression + ")";
+        return "print(" + exp + ")";
     }
 }

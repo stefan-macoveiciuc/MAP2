@@ -6,38 +6,41 @@ import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
+import java.util.Optional;
 
 public record IfStmt(
-        IExp condition,
-        IStmt thenBranch,
-        IStmt elseBranch
+        IExp exp,
+        IStmt thenStmt,
+        IStmt elseStmt
 ) implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state)
+    public Optional<PrgState> execute(PrgState state)
             throws MyException {
 
-        IValue conditionValue =
-                condition.eval(state.getSymTable(), state.getHeap());
+        IValue value = exp.eval(
+                state.getSymTable(),
+                state.getHeap()
+        );
 
-        if (!(conditionValue instanceof BoolValue boolValue)) {
+        if (!(value instanceof BoolValue boolValue)) {
             throw new StatementException(
-                    "if condition is not a boolean"
+                    "Condition must be boolean"
             );
         }
 
         if (boolValue.val()) {
-            state.getExeStack().push(thenBranch);
+            state.getExeStack().push(thenStmt);
         } else {
-            state.getExeStack().push(elseBranch);
+            state.getExeStack().push(elseStmt);
         }
 
-        return state;
+        return Optional.empty();
     }
 
     @Override
     public String toString() {
-        return "if (" + condition + ") then ("
-                + thenBranch + ") else (" + elseBranch + ")";
+        return "if (" + exp + ") then ("
+                + thenStmt + ") else (" + elseStmt + ")";
     }
 }

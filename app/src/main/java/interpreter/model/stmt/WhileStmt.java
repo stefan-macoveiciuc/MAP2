@@ -6,28 +6,36 @@ import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
+import java.util.Optional;
 
-public record WhileStmt(IExp cond, IStmt body) implements IStmt{
+public record WhileStmt(IExp exp, IStmt stmt)
+        implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state) throws MyException{
-        IValue result = cond.eval(state.getSymTable(), state.getHeap());
+    public Optional<PrgState> execute(PrgState state)
+            throws MyException {
 
-        if(!(result instanceof BoolValue boolValue)){
-            throw new StatementException("While: condition is not boolean");
+        IValue value = exp.eval(
+                state.getSymTable(),
+                state.getHeap()
+        );
+
+        if (!(value instanceof BoolValue boolValue)) {
+            throw new StatementException(
+                    "While condition must be boolean"
+            );
         }
 
-        if(boolValue.val()){
+        if (boolValue.val()) {
             state.getExeStack().push(this);
-            state.getExeStack().push(body);
+            state.getExeStack().push(stmt);
         }
 
-        return state;
-
+        return Optional.empty();
     }
 
     @Override
-    public String toString(){
-        return "(while (" + cond + ") " + body + ")";
+    public String toString() {
+        return "while (" + exp + ") (" + stmt + ")";
     }
 }

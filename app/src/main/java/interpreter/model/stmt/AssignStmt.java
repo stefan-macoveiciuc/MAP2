@@ -5,37 +5,36 @@ import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.IValue;
+import java.util.Optional;
 
-public record AssignStmt(
-        String name,
-        IExp expression
-) implements IStmt {
+public record AssignStmt(String name, IExp expression)
+        implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state)
+    public Optional<PrgState> execute(PrgState state)
             throws MyException {
 
         var symTable = state.getSymTable();
 
-        if (!symTable.containsKey(name)) {
+        if (!symTable.isDefined(name)) {
             throw new StatementException(
-                    "variable " + name + " was not declared"
+                    "Variable " + name + " was not declared"
             );
         }
 
-        IValue newValue = expression.eval(symTable, state.getHeap());
-        IValue oldValue = symTable.get(name);
+        IValue newValue = expression.eval(
+                symTable, state.getHeap()
+        );
+
+        IValue oldValue = symTable.lookup(name);
 
         if (!newValue.getType().equals(oldValue.getType())) {
-            throw new StatementException(
-                    "declared type of variable " + name
-                            + " and type of the assigned expression do not match"
-            );
+            throw new StatementException("Type mismatch");
         }
 
         symTable.put(name, newValue);
 
-        return state;
+        return Optional.empty();
     }
 
     @Override

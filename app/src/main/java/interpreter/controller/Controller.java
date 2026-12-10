@@ -1,70 +1,64 @@
 package interpreter.controller;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
-import interpreter.model.stmt.IStmt;
 import interpreter.repository.IRepository;
-import static interpreter.controller.GarbageCollector
-        .getAddrFromSymTable;
-
-import static interpreter.controller.GarbageCollector
-        .safeGarbageCollector;
 
 public class Controller {
+
     private final IRepository repo;
     private final boolean displayFlag;
 
-    public Controller(IRepository repo, boolean displayFlag) {
+    public Controller(
+            IRepository repo,
+            boolean displayFlag
+    ) {
         this.repo = repo;
         this.displayFlag = displayFlag;
     }
 
+    public PrgState oneStep(PrgState state)
+            throws MyException {
 
-    public PrgState oneStep(PrgState state) throws MyException {
         if (state.getExeStack().isEmpty()) {
-            throw new interpreter.exceptions.StatementException(
-                    "Execution stack is empty");
+            throw new StatementException(
+                    "Execution stack is empty"
+            );
         }
 
-        IStmt stmt = state.getExeStack().pop();
-        return stmt.execute(state);
-    }
+        var stmt = state.getExeStack().pop();
 
-    private void display(PrgState state) {
-        if (displayFlag) {
-            System.out.println(state);
-        }
+        stmt.execute(state);
+
+        return state;
     }
 
     public void allStep() throws MyException {
 
-        PrgState prg = repo.getCrtPrg();
+        PrgState state = repo.getCrtPrg();
 
         repo.logPrgStateExec();
 
-        while (!prg.getExeStack().isEmpty()) {
+        while (!state.getExeStack().isEmpty()) {
 
-            oneStep(prg);
-
-            // State before garbage collection
-            repo.logPrgStateExec();
-
-            // Remove unreachable heap locations
-            prg.getHeap().setContent(
-                    safeGarbageCollector(
-                            getAddrFromSymTable(
-                                    prg.getSymTable()
-                                            .toMap()
-                                            .values()
+            state.getHeap().setContent(
+                    GarbageCollector.safeGarbageCollector(
+                            GarbageCollector.getAddrFromSymTable(
+                                    state.getSymTable()
+                                            .toMap().values()
                             ),
-                            prg.getHeap().getContent()
+                            state.getHeap().getContent()
                     )
             );
 
-            // State after garbage collection
+            oneStep(state);
+
             repo.logPrgStateExec();
 
-            display(prg);
+            if (displayFlag) {
+                System.out.println(state);
+            }
         }
     }
 }

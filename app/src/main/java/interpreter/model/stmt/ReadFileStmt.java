@@ -5,67 +5,68 @@ import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.type.IntType;
-import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
 
 import java.io.IOException;
+import java.util.Optional;
 
-public record ReadFileStmt(IExp exp, String varName) implements IStmt {
+public record ReadFileStmt(IExp exp, String varName)
+        implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state)
+            throws MyException {
 
         var symTable = state.getSymTable();
+        var fileTable = state.getFileTable();
 
         if (!symTable.isDefined(varName)) {
             throw new StatementException(
-                    "readFile: variable is not declared: " + varName
+                    "Variable not declared"
             );
         }
 
-        if (!(symTable.lookup(varName).getType() instanceof IntType)) {
+        if (!symTable.lookup(varName).getType()
+                .equals(new IntType())) {
             throw new StatementException(
-                    "readFile: variable must be of type int"
+                    "Variable must be an integer"
             );
         }
 
-        IValue value = exp.eval(symTable, state.getHeap());
-
-        if (!(value instanceof StringValue fileName)) {
+        if (!(exp.eval(symTable, state.getHeap())
+                instanceof StringValue fileName)) {
             throw new StatementException(
-                    "readFile: file name must be a string"
+                    "File name must be a string"
             );
         }
 
-        var fileTable = state.getFileTable();
+        synchronized (fileTable) {
 
-        if (!fileTable.isDefined(fileName)) {
-            throw new StatementException(
-                    "readFile: file is not open: " + fileName
-            );
-        }
-
-        try {
-            String line = fileTable.lookup(fileName).readLine();
-
-            int number;
-
-            if (line == null) {
-                number = 0;
-            } else {
-                number = Integer.parseInt(line.strip());
+            if (!fileTable.isDefined(fileName)) {
+                throw new StatementException(
+                        "File is not open"
+                );
             }
 
-            symTable.update(varName, new IntValue(number));
+            try {
+                String line = fileTable
+                        .lookup(fileName).readLine();
 
-        } catch (IOException | NumberFormatException e) {
-            throw new StatementException(
-                    "readFile: cannot read integer: " + e.getMessage()
-            );
+                int number = line == null
+                        ? 0
+                        : Integer.parseInt(line.trim());
+
+                symTable.put(varName, new IntValue(number));
+
+            } catch (IOException | NumberFormatException e) {
+                throw new StatementException(
+                        "Read error: " + e.getMessage()
+                );
+            }
         }
 
-        return state;
+        return Optional.empty();
     }
 
     @Override

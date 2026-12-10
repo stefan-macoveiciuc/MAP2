@@ -4,43 +4,49 @@ import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
-import interpreter.model.value.IValue;
 import interpreter.model.value.StringValue;
 
 import java.io.IOException;
+import java.util.Optional;
 
-public record CloseRFileStmt(IExp exp) implements IStmt {
+public record CloseRFileStmt(IExp exp)
+        implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state)
+            throws MyException {
 
-        IValue value = exp.eval(state.getSymTable(), state.getHeap());
-
-        if (!(value instanceof StringValue fileName)) {
+        if (!(exp.eval(
+                state.getSymTable(),
+                state.getHeap()
+        ) instanceof StringValue fileName)) {
             throw new StatementException(
-                    "closeRFile: file name must be a string"
+                    "File name must be a string"
             );
         }
 
         var fileTable = state.getFileTable();
 
-        if (!fileTable.isDefined(fileName)) {
-            throw new StatementException(
-                    "closeRFile: file is not open: " + fileName
-            );
+        synchronized (fileTable) {
+
+            if (!fileTable.isDefined(fileName)) {
+                throw new StatementException(
+                        "File is not open"
+                );
+            }
+
+            try {
+                fileTable.lookup(fileName).close();
+                fileTable.remove(fileName);
+
+            } catch (IOException e) {
+                throw new StatementException(
+                        "Cannot close file: " + e.getMessage()
+                );
+            }
         }
 
-        try {
-            fileTable.lookup(fileName).close();
-            fileTable.remove(fileName);
-
-        } catch (IOException e) {
-            throw new StatementException(
-                    "closeRFile: cannot close file: " + e.getMessage()
-            );
-        }
-
-        return state;
+        return Optional.empty();
     }
 
     @Override

@@ -6,12 +6,13 @@ import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.IValue;
 import interpreter.model.value.RefValue;
+import java.util.Optional;
 
 public record WriteHeapStmt(String varName, IExp exp)
         implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state)
+    public Optional<PrgState> execute(PrgState state)
             throws MyException {
 
         var symTable = state.getSymTable();
@@ -19,35 +20,35 @@ public record WriteHeapStmt(String varName, IExp exp)
 
         if (!symTable.isDefined(varName)) {
             throw new StatementException(
-                    "wH: " + varName + " is not declared"
+                    "Variable not declared"
             );
         }
 
-        if (!(symTable.lookup(varName)
-                instanceof RefValue ref)) {
+        IValue variable = symTable.lookup(varName);
+
+        if (!(variable instanceof RefValue refValue)) {
             throw new StatementException(
-                    "wH: " + varName + " is not a reference"
+                    "Variable must be a reference"
             );
         }
 
-        if (!heap.isDefined(ref.address())) {
+        int address = refValue.address();
+
+        if (!heap.isDefined(address)) {
             throw new StatementException(
-                    "wH: address " + ref.address()
-                            + " is not in the heap"
+                    "Invalid heap address"
             );
         }
 
         IValue value = exp.eval(symTable, heap);
 
-        if (!value.getType().equals(ref.locationType())) {
-            throw new StatementException(
-                    "wH: incorrect value type"
-            );
+        if (!value.getType().equals(refValue.locationType())) {
+            throw new StatementException("Type mismatch");
         }
 
-        heap.update(ref.address(), value);
+        heap.update(address, value);
 
-        return state;
+        return Optional.empty();
     }
 
     @Override

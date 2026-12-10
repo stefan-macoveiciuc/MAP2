@@ -6,33 +6,46 @@ import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.IValue;
 import interpreter.model.value.RefValue;
+import java.util.Optional;
 
-public record NewStmt(String varName, IExp exp) implements IStmt{
+public record NewStmt(String varName, IExp exp)
+        implements IStmt {
+
     @Override
-    public PrgState execute(PrgState state) throws MyException{
+    public Optional<PrgState> execute(PrgState state)
+            throws MyException {
+
         var symTable = state.getSymTable();
+        var heap = state.getHeap();
 
-        if(!symTable.isDefined(varName)){
-            throw new StatementException("new: " + varName + " is not declared");
-        }
-
-        if(!(symTable.lookup(varName) instanceof RefValue ref)){
-            throw new StatementException("new: " + varName + " is not a reference");
-        }
-
-        IValue value = exp.eval(symTable, state.getHeap());
-
-        if (!value.getType().equals(ref.locationType())) {
+        if (!symTable.isDefined(varName)) {
             throw new StatementException(
-                    "new: incorrect value type"
+                    "Variable not declared"
             );
         }
 
-        int address = state.getHeap().allocate(value);
+        IValue variable = symTable.lookup(varName);
 
-        symTable.update(varName, new RefValue(address, ref.locationType()));
+        if (!(variable instanceof RefValue refValue)) {
+            throw new StatementException(
+                    "Variable must be a reference"
+            );
+        }
 
-        return state;
+        IValue value = exp.eval(symTable, heap);
+
+        if (!value.getType().equals(refValue.locationType())) {
+            throw new StatementException("Type mismatch");
+        }
+
+        int address = heap.allocate(value);
+
+        symTable.put(
+                varName,
+                new RefValue(address, value.getType())
+        );
+
+        return Optional.empty();
     }
 
     @Override
