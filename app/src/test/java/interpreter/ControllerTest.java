@@ -1,11 +1,10 @@
-package interpreter.controller;
+package interpreter;
 
 import interpreter.Examples;
 import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.value.IntValue;
-import interpreter.repository.Repository;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

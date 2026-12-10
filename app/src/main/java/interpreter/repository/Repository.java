@@ -1,39 +1,62 @@
 package interpreter.repository;
 
-import interpreter.exceptions.*;
+import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
 
-import interpreter.exceptions.RepositoryException;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 
-import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Repository implements IRepository {
-    private final List<PrgState> states = new ArrayList<>();
+
+    private List<PrgState> prgList;
     private final String logFilePath;
 
-    public Repository(PrgState initial, String logFilePath) {
-        states.add(initial);
+    public Repository(
+            PrgState initialProgram,
+            String logFilePath
+    ) {
+        this.prgList = new ArrayList<>();
+        this.prgList.add(initialProgram);
         this.logFilePath = logFilePath;
     }
 
     @Override
-    public PrgState getCrtPrg() {
-        return states.get(0);
+    public List<PrgState> getPrgList() {
+        return new ArrayList<>(prgList);
     }
 
     @Override
-    public void logPrgStateExec() throws MyException {
+    public void setPrgList(List<PrgState> prgList) {
+        this.prgList = new ArrayList<>(prgList);
+    }
+
+    @Override
+    public void logPrgStateExec(PrgState state)
+            throws MyException {
+
         try (PrintWriter logFile = new PrintWriter(
                 new BufferedWriter(
-                        new FileWriter(logFilePath, true)))) {
+                        new FileWriter(logFilePath, true)
+                )
+        )) {
 
-            logFile.println(getCrtPrg().toLogString());
+            logFile.println(state.toLogString());
+            logFile.println("--------------------");
+
+            if (logFile.checkError()) {
+                throw new IOException("Log write failed");
+            }
 
         } catch (IOException e) {
-            throw new RepositoryException(
-                    "Cannot write log file: " + e.getMessage());
+
+            throw new MyException(
+                    "Logging error: " + e.getMessage()
+            );
         }
     }
 }

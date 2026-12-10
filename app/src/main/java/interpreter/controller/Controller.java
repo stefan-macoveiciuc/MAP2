@@ -27,9 +27,13 @@ public class Controller {
 
     public void allStep() throws MyException {
 
-        PrgState state = repo.getCrtPrg();
+        if (repo.getPrgList().isEmpty()) {
+            return;
+        }
 
-        repo.logPrgStateExec();
+        PrgState state = repo.getPrgList().get(0);
+
+        repo.logPrgStateExec(state);
 
         while (state.isNotCompleted()) {
 
@@ -45,7 +49,7 @@ public class Controller {
 
             state.oneStep();
 
-            repo.logPrgStateExec();
+            repo.logPrgStateExec(state);
 
             if (displayFlag) {
                 System.out.println(state);
