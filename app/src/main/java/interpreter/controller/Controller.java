@@ -1,7 +1,6 @@
 package interpreter.controller;
 
 import interpreter.exceptions.MyException;
-import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.repository.IRepository;
 
@@ -21,15 +20,7 @@ public class Controller {
     public PrgState oneStep(PrgState state)
             throws MyException {
 
-        if (state.getExeStack().isEmpty()) {
-            throw new StatementException(
-                    "Execution stack is empty"
-            );
-        }
-
-        var stmt = state.getExeStack().pop();
-
-        stmt.execute(state);
+        state.oneStep();
 
         return state;
     }
@@ -40,7 +31,7 @@ public class Controller {
 
         repo.logPrgStateExec();
 
-        while (!state.getExeStack().isEmpty()) {
+        while (state.isNotCompleted()) {
 
             state.getHeap().setContent(
                     GarbageCollector.safeGarbageCollector(
@@ -52,7 +43,7 @@ public class Controller {
                     )
             );
 
-            oneStep(state);
+            state.oneStep();
 
             repo.logPrgStateExec();
 

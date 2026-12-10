@@ -1,19 +1,33 @@
 package interpreter.model;
 
+import interpreter.exceptions.MyException;
+import interpreter.exceptions.StatementException;
 import interpreter.model.adt.*;
 import interpreter.model.stmt.IStmt;
-import interpreter.model.value.*;
+import interpreter.model.value.IValue;
+import interpreter.model.value.StringValue;
 
 import java.io.BufferedReader;
-import java.util.TreeMap;
+import java.util.Optional;
 
 public class PrgState {
-    private IStack<IStmt> exeStack;
-    private IDictionary<String, IValue> symTable;
-    private IList<IValue> out;
-    private IDictionary<StringValue, BufferedReader> fileTable;
-    private IHeap heap;
+
+    private final IStack<IStmt> exeStack;
+    private final IDictionary<String, IValue> symTable;
+    private final IList<IValue> out;
+
+    private final IDictionary<StringValue, BufferedReader>
+            fileTable;
+
+    private final IHeap heap;
     private final IStmt originalProgram;
+
+    private final int id;
+    private static int nextId = 1;
+
+    private static synchronized int newId() {
+        return nextId++;
+    }
 
     public PrgState(
             IStack<IStmt> exeStack,
@@ -21,18 +35,21 @@ public class PrgState {
             IList<IValue> out,
             IDictionary<StringValue, BufferedReader> fileTable,
             IHeap heap,
-            IStmt program) {
-
+            IStmt program
+    ) {
         this.exeStack = exeStack;
         this.symTable = symTable;
         this.out = out;
         this.fileTable = fileTable;
-        this.originalProgram = program;
         this.heap = heap;
+        this.originalProgram = program;
+        this.id = newId();
+
         exeStack.push(program);
     }
 
     public static PrgState of(IStmt program) {
+
         return new PrgState(
                 new MyStack<>(),
                 new MyDictionary<>(),
@@ -43,12 +60,12 @@ public class PrgState {
         );
     }
 
-    public IStack<IStmt> getExeStack() {
-        return exeStack;
+    public int getId() {
+        return id;
     }
 
-    public IHeap getHeap(){
-        return heap;
+    public IStack<IStmt> getExeStack() {
+        return exeStack;
     }
 
     public IDictionary<String, IValue> getSymTable() {
@@ -59,62 +76,78 @@ public class PrgState {
         return out;
     }
 
-    public IDictionary<StringValue, BufferedReader> getFileTable() {
+    public IDictionary<StringValue, BufferedReader>
+    getFileTable() {
         return fileTable;
+    }
+
+    public IHeap getHeap() {
+        return heap;
     }
 
     public IStmt getOriginalProgram() {
         return originalProgram;
     }
 
-    public void setExeStack(IStack<IStmt> exeStack) {
-        this.exeStack = exeStack;
+    public boolean isNotCompleted() {
+        return !exeStack.isEmpty();
     }
 
-    public void setSymTable(IDictionary<String, IValue> symTable) {
-        this.symTable = symTable;
-    }
+    public Optional<PrgState> oneStep()
+            throws MyException {
 
-    public void setOut(IList<IValue> out) {
-        this.out = out;
-    }
+        if (exeStack.isEmpty()) {
+            throw new StatementException(
+                    "Program state stack is empty"
+            );
+        }
 
-    public void setFileTable(
-            IDictionary<StringValue, BufferedReader> fileTable) {
-        this.fileTable = fileTable;
+        IStmt crtStmt = exeStack.pop();
+
+        return crtStmt.execute(this);
     }
 
     public String toLogString() {
+
         StringBuilder sb = new StringBuilder();
 
+        sb.append("Id: ").append(id).append("\n");
+
         sb.append("ExeStack:\n");
-        exeStack.toList().forEach(
-                s -> sb.append(s).append('\n'));
+
+        for (IStmt stmt : exeStack.toList()) {
+            sb.append(stmt).append("\n");
+        }
 
         sb.append("SymTable:\n");
-        symTable.toMap().forEach(
-                (k, v) -> sb.append(k)
+
+        symTable.toMap().forEach((key, value) ->
+                sb.append(key)
                         .append(" --> ")
-                        .append(v).append('\n'));
+                        .append(value)
+                        .append("\n")
+        );
 
         sb.append("Out:\n");
-        out.toList().forEach(
-                v -> sb.append(v).append('\n'));
+
+        for (IValue value : out.toList()) {
+            sb.append(value).append("\n");
+        }
 
         sb.append("FileTable:\n");
-        fileTable.toMap().keySet().forEach(
-                f -> sb.append(f.val()).append('\n'));
+
+        fileTable.toMap().keySet().forEach(key ->
+                sb.append(key).append("\n")
+        );
 
         sb.append("Heap:\n");
 
-        new TreeMap<>(heap.getContent()).forEach(
-                (address, value) ->
-                        sb.append(address)
-                                .append(" --> ")
-                                .append(value)
-                                .append("\n")
+        heap.getContent().forEach((address, value) ->
+                sb.append(address)
+                        .append(" --> ")
+                        .append(value)
+                        .append("\n")
         );
-
 
         return sb.toString();
     }
