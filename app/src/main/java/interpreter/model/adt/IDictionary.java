@@ -5,9 +5,9 @@ import java.util.Map;
 
 public interface IDictionary<K, V> {
 
-    boolean isDefined(K key);
-
     V lookup(K key) throws ADTException;
+
+    boolean isDefined(K key);
 
     void put(K key, V value);
 
@@ -17,7 +17,7 @@ public interface IDictionary<K, V> {
 
     Map<K, V> toMap();
 
-    // Compatibility with Assignment 2
+    IDictionary<K, V> copy();
 
     default boolean containsKey(K key) {
         return isDefined(key);
