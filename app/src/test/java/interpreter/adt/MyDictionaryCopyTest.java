@@ -106,15 +106,23 @@ class MyDictionaryCopyTest {
     }
 
     @Test
-    void testToMapReturnsDefensiveCopy() {
+    void testToMapReturnsDefensiveCopy() throws Exception {
 
         IDictionary<String, IValue> dictionary =
                 new MyDictionary<>();
 
         dictionary.put("v", new IntValue(10));
 
-        dictionary.toMap().clear();
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> dictionary.toMap().clear()
+        );
 
         assertTrue(dictionary.isDefined("v"));
+
+        assertEquals(
+                new IntValue(10),
+                dictionary.lookup("v")
+        );
     }
 }

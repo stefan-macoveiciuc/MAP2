@@ -88,11 +88,19 @@ class MyHeapConcurrencyTest {
 
         int address = heap.allocate(new IntValue(20));
 
-        heap.getContent().clear();
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> heap.getContent().clear()
+        );
 
         assertEquals(
                 new IntValue(20),
                 heap.get(address)
+        );
+
+        assertEquals(
+                1,
+                heap.getContent().size()
         );
     }
 }

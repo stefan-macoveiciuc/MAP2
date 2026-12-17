@@ -61,7 +61,7 @@ public class MyDictionary<K, V>
 
     @Override
     public synchronized Map<K, V> toMap() {
-        return new HashMap<>(dictionary);
+        return Map.copyOf(dictionary);
     }
 
     @Override

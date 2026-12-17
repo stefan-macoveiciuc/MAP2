@@ -26,7 +26,7 @@ public class Main {
 
         Controller controller = new Controller(
                 repository,
-                false
+                true
         );
 
         menu.addCommand(

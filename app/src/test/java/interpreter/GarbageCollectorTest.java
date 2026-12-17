@@ -1,4 +1,4 @@
-package interpreter.controller;
+package interpreter;
 
 import interpreter.model.PrgState;
 import interpreter.model.stmt.ForkStmt;
@@ -8,6 +8,7 @@ import interpreter.model.type.RefType;
 import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.RefValue;
+import interpreter.controller.*;
 
 import org.junit.jupiter.api.Test;
 
